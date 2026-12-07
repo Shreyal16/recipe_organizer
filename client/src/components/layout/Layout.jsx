@@ -12,6 +12,7 @@ const pageTitles = {
   '/planner': 'Weekly Meal Planner',
   '/grocery-list': 'Smart Grocery List',
   '/insights': 'AI Recipe Insights & Preferences',
+  '/login': 'Administrator Sign In',
 };
 
 export default function Layout() {

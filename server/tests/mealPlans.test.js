@@ -4,8 +4,10 @@ import app from '../src/app.js';
 import Recipe from '../src/models/Recipe.js';
 import MealPlan from '../src/models/MealPlan.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('Meal Plan API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   let recipe1, recipe2;
 
   beforeAll(async () => {
@@ -56,7 +58,7 @@ describe('Meal Plan API Endpoints', () => {
       ],
     };
 
-    const res = await request(app).post('/api/meal-plans').send(payload);
+    const res = await request(app).post('/api/meal-plans').set('Cookie', adminCookie).send(payload);
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
 
@@ -70,7 +72,7 @@ describe('Meal Plan API Endpoints', () => {
     const monday = '2026-11-23T00:00:00.000Z';
     await MealPlan.create({ weekStartDate: new Date(monday), days: [] });
 
-    const duplicateRes = await request(app).post('/api/meal-plans').send({
+    const duplicateRes = await request(app).post('/api/meal-plans').set('Cookie', adminCookie).send({
       weekStartDate: monday,
       days: [],
     });
@@ -92,7 +94,7 @@ describe('Meal Plan API Endpoints', () => {
       ],
     };
 
-    const res = await request(app).post('/api/meal-plans').send(payload);
+    const res = await request(app).post('/api/meal-plans').set('Cookie', adminCookie).send(payload);
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('do not exist');
   });
@@ -142,6 +144,7 @@ describe('Meal Plan API Endpoints', () => {
 
     const res = await request(app)
       .put(`/api/meal-plans/${plan._id}`)
+      .set('Cookie', adminCookie)
       .send({ days: updatedDays });
 
     expect(res.status).toBe(200);
@@ -156,7 +159,7 @@ describe('Meal Plan API Endpoints', () => {
       days: [],
     });
 
-    const res = await request(app).delete(`/api/meal-plans/${plan._id}`);
+    const res = await request(app).delete(`/api/meal-plans/${plan._id}`).set('Cookie', adminCookie);
     expect(res.status).toBe(200);
 
     const check = await MealPlan.findById(plan._id);

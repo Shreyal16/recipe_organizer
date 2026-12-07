@@ -2,11 +2,12 @@ import axios from 'axios';
 
 /**
  * Centralized Axios instance.
- * Production uses VITE_API_URL pointing to Render backend (e.g. https://recipe-organizer-api.onrender.com/api).
- * Development falls back to '/api' for Vite dev proxy.
+ * Uses same-origin '/api' by default so Vercel rewrites (/api/* -> Render) and Vite dev proxy
+ * keep HttpOnly admin session cookies first-party on a single origin.
  */
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },

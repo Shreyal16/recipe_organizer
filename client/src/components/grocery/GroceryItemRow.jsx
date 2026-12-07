@@ -1,11 +1,13 @@
 import React from 'react';
-import { Trash2, Edit2, Check } from 'lucide-react';
+import { Trash2, Edit2, Check, Lock } from 'lucide-react';
 
 export default function GroceryItemRow({
   item,
   onTogglePurchased,
   onEdit,
   onDelete,
+  readOnly = false,
+  onRequireAdmin,
 }) {
   return (
     <div
@@ -22,14 +24,30 @@ export default function GroceryItemRow({
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <button
           type="button"
-          onClick={() => onTogglePurchased(item._id, !item.isPurchased)}
+          onClick={() =>
+            readOnly
+              ? onRequireAdmin?.()
+              : onTogglePurchased(item._id, !item.isPurchased)
+          }
+          aria-disabled={readOnly ? 'true' : undefined}
+          title={
+            readOnly
+              ? 'Sign in as Admin to update purchased status'
+              : item.isPurchased
+                ? 'Mark as unpurchased'
+                : 'Mark as purchased'
+          }
           aria-label={item.isPurchased ? 'Mark as unpurchased' : 'Mark as purchased'}
           className={`
             w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0
             ${
-              item.isPurchased
-                ? 'bg-brand-600 border-brand-600 text-white'
-                : 'border-gray-300 hover:border-brand-500 bg-white'
+              readOnly
+                ? item.isPurchased
+                  ? 'bg-brand-600/60 border-brand-600/60 text-white cursor-not-allowed'
+                  : 'border-gray-300 bg-gray-100 cursor-not-allowed opacity-70'
+                : item.isPurchased
+                  ? 'bg-brand-600 border-brand-600 text-white'
+                  : 'border-gray-300 hover:border-brand-500 bg-white'
             }
           `}
         >
@@ -57,19 +75,29 @@ export default function GroceryItemRow({
         {onEdit && (
           <button
             type="button"
-            onClick={() => onEdit(item)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-            title="Edit item"
+            onClick={() => (readOnly ? onRequireAdmin?.() : onEdit(item))}
+            aria-disabled={readOnly ? 'true' : undefined}
+            className={`p-1.5 rounded-lg transition-colors ${
+              readOnly
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-400 hover:text-brand-600 hover:bg-brand-50'
+            }`}
+            title={readOnly ? 'Sign in as Admin to edit item' : 'Edit item'}
           >
-            <Edit2 className="w-3.5 h-3.5" />
+            {readOnly ? <Lock className="w-3.5 h-3.5" /> : <Edit2 className="w-3.5 h-3.5" />}
           </button>
         )}
         {onDelete && (
           <button
             type="button"
-            onClick={() => onDelete(item._id)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-            title="Delete item"
+            onClick={() => (readOnly ? onRequireAdmin?.() : onDelete(item._id))}
+            aria-disabled={readOnly ? 'true' : undefined}
+            className={`p-1.5 rounded-lg transition-colors ${
+              readOnly
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
+            }`}
+            title={readOnly ? 'Sign in as Admin to delete item' : 'Delete item'}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

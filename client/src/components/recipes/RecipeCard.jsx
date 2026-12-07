@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Users, Heart, Edit2, Trash2 } from 'lucide-react';
+import { Clock, Users, Heart, Edit2, Trash2, Lock } from 'lucide-react';
 import { DEFAULT_RECIPE_IMAGE } from '../../utils/constants';
 import { useFavorites } from '../../context/FavoritesContext';
+import { useAuth } from '../../context/AuthContext';
 import Badge from '../common/Badge';
 
 export default function RecipeCard({
@@ -12,6 +13,7 @@ export default function RecipeCard({
   showActions = true,
 }) {
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { isAdmin, promptAdminLogin } = useAuth();
   const [imgSrc, setImgSrc] = useState(recipe.imageUrl || DEFAULT_RECIPE_IMAGE);
   const [toggling, setToggling] = useState(false);
 
@@ -20,6 +22,10 @@ export default function RecipeCard({
   const handleFavoriteClick = async (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAdmin) {
+      promptAdminLogin('manage favorite recipes');
+      return;
+    }
     try {
       setToggling(true);
       await toggleFavorite(recipe._id);
@@ -33,12 +39,20 @@ export default function RecipeCard({
   const handleEditClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAdmin) {
+      promptAdminLogin('edit recipes');
+      return;
+    }
     if (onEdit) onEdit(recipe);
   };
 
   const handleDeleteClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAdmin) {
+      promptAdminLogin('delete recipes');
+      return;
+    }
     if (onDelete) onDelete(recipe);
   };
 
@@ -59,13 +73,23 @@ export default function RecipeCard({
           type="button"
           onClick={handleFavoriteClick}
           disabled={toggling}
+          aria-disabled={!isAdmin ? 'true' : undefined}
+          title={
+            !isAdmin
+              ? 'Sign in as Admin to manage favorites'
+              : favorited
+                ? 'Remove from favorites'
+                : 'Add to favorites'
+          }
           aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
           className={`
             absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all shadow-sm
             ${
-              favorited
-                ? 'bg-rose-500 text-white hover:bg-rose-600'
-                : 'bg-white/90 text-gray-600 hover:text-rose-500 hover:bg-white'
+              !isAdmin
+                ? 'bg-white/80 text-gray-400 cursor-not-allowed'
+                : favorited
+                  ? 'bg-rose-500 text-white hover:bg-rose-600'
+                  : 'bg-white/90 text-gray-600 hover:text-rose-500 hover:bg-white'
             }
           `}
         >
@@ -123,18 +147,28 @@ export default function RecipeCard({
                 <button
                   type="button"
                   onClick={handleEditClick}
-                  title="Edit recipe"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                  aria-disabled={!isAdmin ? 'true' : undefined}
+                  title={!isAdmin ? 'Sign in as Admin to edit recipe' : 'Edit recipe'}
+                  className={`p-1.5 rounded-lg transition-colors ${
+                    !isAdmin
+                      ? 'text-gray-300 cursor-not-allowed'
+                      : 'text-gray-400 hover:text-brand-600 hover:bg-brand-50'
+                  }`}
                 >
-                  <Edit2 className="w-4 h-4" />
+                  {!isAdmin ? <Lock className="w-3.5 h-3.5" /> : <Edit2 className="w-4 h-4" />}
                 </button>
               )}
               {onDelete && (
                 <button
                   type="button"
                   onClick={handleDeleteClick}
-                  title="Delete recipe"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                  aria-disabled={!isAdmin ? 'true' : undefined}
+                  title={!isAdmin ? 'Sign in as Admin to delete recipe' : 'Delete recipe'}
+                  className={`p-1.5 rounded-lg transition-colors ${
+                    !isAdmin
+                      ? 'text-gray-300 cursor-not-allowed'
+                      : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
+                  }`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

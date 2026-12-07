@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import recipeService from '../services/recipeService';
 import { useFavorites } from '../context/FavoritesContext';
+import { useAuth } from '../context/AuthContext';
 import Button from '../components/common/Button';
 import Badge from '../components/common/Badge';
 import LoadingSpinner from '../components/common/LoadingSpinner';
@@ -19,6 +20,7 @@ import {
   Trash2,
   ArrowLeft,
   Check,
+  Lock,
 } from 'lucide-react';
 import { DEFAULT_RECIPE_IMAGE } from '../utils/constants';
 
@@ -26,6 +28,7 @@ export default function RecipeDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { isAdmin, promptAdminLogin } = useAuth();
 
   const [recipe, setRecipe] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -62,6 +65,10 @@ export default function RecipeDetailPage() {
   }, [id]);
 
   const handleFavoriteClick = async () => {
+    if (!isAdmin) {
+      promptAdminLogin('manage favorite recipes');
+      return;
+    }
     try {
       setTogglingFav(true);
       await toggleFavorite(id);
@@ -135,7 +142,9 @@ export default function RecipeDetailPage() {
           <Button
             variant={favorited ? 'danger' : 'secondary'}
             size="sm"
-            icon={Heart}
+            icon={isAdmin ? Heart : Lock}
+            locked={!isAdmin}
+            title={!isAdmin ? 'Sign in as Admin to manage favorites' : undefined}
             loading={togglingFav}
             onClick={handleFavoriteClick}
           >
@@ -146,8 +155,16 @@ export default function RecipeDetailPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={CalendarDays}
-            onClick={() => setIsScheduleOpen(true)}
+            icon={isAdmin ? CalendarDays : Lock}
+            locked={!isAdmin}
+            title={!isAdmin ? 'Sign in as Admin to schedule meals' : undefined}
+            onClick={() => {
+              if (!isAdmin) {
+                promptAdminLogin('schedule meals in the weekly planner');
+                return;
+              }
+              setIsScheduleOpen(true);
+            }}
           >
             Schedule Meal
           </Button>
@@ -156,8 +173,16 @@ export default function RecipeDetailPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={Edit2}
-            onClick={() => setIsEditOpen(true)}
+            icon={isAdmin ? Edit2 : Lock}
+            locked={!isAdmin}
+            title={!isAdmin ? 'Sign in as Admin to edit recipe' : undefined}
+            onClick={() => {
+              if (!isAdmin) {
+                promptAdminLogin('edit recipes');
+                return;
+              }
+              setIsEditOpen(true);
+            }}
           >
             Edit
           </Button>
@@ -166,9 +191,17 @@ export default function RecipeDetailPage() {
           <Button
             variant="ghost"
             size="sm"
-            icon={Trash2}
-            className="text-red-600 hover:bg-red-50"
-            onClick={() => setIsDeleteOpen(true)}
+            icon={isAdmin ? Trash2 : Lock}
+            locked={!isAdmin}
+            title={!isAdmin ? 'Sign in as Admin to delete recipe' : undefined}
+            className={isAdmin ? 'text-red-600 hover:bg-red-50' : 'text-gray-400'}
+            onClick={() => {
+              if (!isAdmin) {
+                promptAdminLogin('delete recipes');
+                return;
+              }
+              setIsDeleteOpen(true);
+            }}
           >
             Delete
           </Button>

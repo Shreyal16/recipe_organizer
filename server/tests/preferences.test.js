@@ -3,8 +3,10 @@ import request from 'supertest';
 import app from '../src/app.js';
 import UserPreference from '../src/models/UserPreference.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('User Preferences API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   beforeAll(async () => {
     await setupTestDb();
   });
@@ -18,7 +20,7 @@ describe('User Preferences API Endpoints', () => {
   });
 
   it('GET /api/preferences initializes and returns default preferences profile if none exists', async () => {
-    const res = await request(app).get('/api/preferences');
+    const res = await request(app).get('/api/preferences').set('Cookie', adminCookie);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.profileKey).toBe('default');
@@ -33,7 +35,7 @@ describe('User Preferences API Endpoints', () => {
       pantryIngredients: ['garlic', 'olive oil', 'paprika'],
     };
 
-    const res = await request(app).put('/api/preferences').send(updatePayload);
+    const res = await request(app).put('/api/preferences').set('Cookie', adminCookie).send(updatePayload);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.preferredCuisines).toEqual(['Indian', 'Mexican']);
@@ -42,14 +44,14 @@ describe('User Preferences API Endpoints', () => {
 
   it('PUT /api/preferences preserves unprovided fields when updating partially', async () => {
     // Initial setup
-    await request(app).put('/api/preferences').send({
+    await request(app).put('/api/preferences').set('Cookie', adminCookie).send({
       preferredCuisines: ['Italian'],
       dietaryPreferences: ['Gluten-Free'],
       pantryIngredients: ['pasta', 'tomatoes'],
     });
 
     // Update only pantryIngredients
-    const res = await request(app).put('/api/preferences').send({
+    const res = await request(app).put('/api/preferences').set('Cookie', adminCookie).send({
       pantryIngredients: ['pasta', 'tomatoes', 'basil'],
     });
 

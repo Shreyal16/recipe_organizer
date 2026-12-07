@@ -96,7 +96,13 @@ export const groceryItemPatchZodSchema = z.object({
   category: z.string().optional(),
 });
 
+export const adminLoginZodSchema = z.object({
+  email: z.string().trim().email('Please enter a valid admin email address'),
+  password: z.string().min(1, 'Password is required'),
+});
+
 export default {
+  adminLoginZodSchema,
   recipeCreateZodSchema,
   recipeUpdateZodSchema,
   recipeQueryZodSchema,

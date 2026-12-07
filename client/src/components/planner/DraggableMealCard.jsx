@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useDraggable } from '@dnd-kit/core';
-import { GripVertical, Trash2, AlertCircle, Minus, Plus } from 'lucide-react';
+import { GripVertical, Trash2, AlertCircle, Minus, Plus, Lock } from 'lucide-react';
 import { DEFAULT_RECIPE_IMAGE } from '../../utils/constants';
 
 export default function DraggableMealCard({
@@ -11,6 +11,8 @@ export default function DraggableMealCard({
   onRemoveMeal,
   onUpdateServings,
   disabled = false,
+  readOnly = false,
+  onRequireAdmin,
 }) {
   const mealId = (meal._id || meal.id || '').toString();
 
@@ -21,7 +23,7 @@ export default function DraggableMealCard({
       dayDate,
       mealType,
     },
-    disabled,
+    disabled: disabled || readOnly,
   });
 
   const style = transform
@@ -46,11 +48,16 @@ export default function DraggableMealCard({
         </div>
         <button
           type="button"
-          onClick={() => onRemoveMeal(meal)}
-          className="text-surface-muted hover:text-red-600 dark:hover:text-red-400 p-1 rounded-md transition-colors"
-          title="Remove stale reference"
+          onClick={() => (readOnly ? onRequireAdmin?.() : onRemoveMeal(meal))}
+          aria-disabled={readOnly ? 'true' : undefined}
+          className={`p-1 rounded-md transition-colors ${
+            readOnly
+              ? 'text-surface-muted/50 cursor-not-allowed'
+              : 'text-surface-muted hover:text-red-600 dark:hover:text-red-400'
+          }`}
+          title={readOnly ? 'Sign in as Admin to remove stale reference' : 'Remove stale reference'}
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          {readOnly ? <Lock className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
         </button>
       </div>
     );
@@ -69,14 +76,20 @@ export default function DraggableMealCard({
         {/* Visible Drag Handle */}
         <button
           type="button"
-          {...attributes}
-          {...listeners}
+          {...(!readOnly ? attributes : {})}
+          {...(!readOnly ? listeners : {})}
           disabled={disabled}
-          className="p-1 -ml-0.5 rounded-md text-surface-muted hover:text-brand-600 dark:hover:text-brand-400 hover:bg-surface-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 cursor-grab active:cursor-grabbing shrink-0 transition-colors"
-          title="Drag meal to reschedule"
+          aria-disabled={readOnly ? 'true' : undefined}
+          onClick={readOnly ? () => onRequireAdmin?.() : undefined}
+          className={`p-1 -ml-0.5 rounded-md transition-colors shrink-0 ${
+            readOnly
+              ? 'text-surface-muted/40 cursor-not-allowed'
+              : 'text-surface-muted hover:text-brand-600 dark:hover:text-brand-400 hover:bg-surface-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 cursor-grab active:cursor-grabbing'
+          }`}
+          title={readOnly ? 'Sign in as Admin to reschedule meals' : 'Drag meal to reschedule'}
           aria-label={`Drag ${recipe.title} to another meal slot`}
         >
-          <GripVertical className="w-4 h-4" />
+          {readOnly ? <Lock className="w-3.5 h-3.5" /> : <GripVertical className="w-4 h-4" />}
         </button>
 
         {/* Thumbnail Image */}
@@ -103,19 +116,35 @@ export default function DraggableMealCard({
             <div className="inline-flex items-center gap-0.5 ml-1">
               <button
                 type="button"
-                disabled={disabled || (meal.servings || 1) <= 1}
-                onClick={() => onUpdateServings(meal, (meal.servings || 1) - 1)}
-                className="w-4 h-4 rounded bg-surface-subtle hover:bg-surface-border flex items-center justify-center text-surface-text disabled:opacity-30 transition-colors"
-                title="Decrease servings"
+                disabled={disabled || (!readOnly && (meal.servings || 1) <= 1)}
+                aria-disabled={readOnly ? 'true' : undefined}
+                onClick={() =>
+                  readOnly
+                    ? onRequireAdmin?.()
+                    : onUpdateServings(meal, (meal.servings || 1) - 1)
+                }
+                className={`w-4 h-4 rounded bg-surface-subtle flex items-center justify-center text-surface-text transition-colors ${
+                  readOnly
+                    ? 'opacity-40 cursor-not-allowed'
+                    : 'hover:bg-surface-border disabled:opacity-30'
+                }`}
+                title={readOnly ? 'Sign in as Admin to adjust servings' : 'Decrease servings'}
               >
                 <Minus className="w-2.5 h-2.5" />
               </button>
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => onUpdateServings(meal, (meal.servings || 1) + 1)}
-                className="w-4 h-4 rounded bg-surface-subtle hover:bg-surface-border flex items-center justify-center text-surface-text transition-colors"
-                title="Increase servings"
+                aria-disabled={readOnly ? 'true' : undefined}
+                onClick={() =>
+                  readOnly
+                    ? onRequireAdmin?.()
+                    : onUpdateServings(meal, (meal.servings || 1) + 1)
+                }
+                className={`w-4 h-4 rounded bg-surface-subtle flex items-center justify-center text-surface-text transition-colors ${
+                  readOnly ? 'opacity-40 cursor-not-allowed' : 'hover:bg-surface-border'
+                }`}
+                title={readOnly ? 'Sign in as Admin to adjust servings' : 'Increase servings'}
               >
                 <Plus className="w-2.5 h-2.5" />
               </button>
@@ -128,9 +157,14 @@ export default function DraggableMealCard({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => onRemoveMeal(meal)}
-        className="p-1.5 text-surface-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors shrink-0 disabled:opacity-40"
-        title="Remove meal from schedule"
+        aria-disabled={readOnly ? 'true' : undefined}
+        onClick={() => (readOnly ? onRequireAdmin?.() : onRemoveMeal(meal))}
+        className={`p-1.5 rounded-lg transition-colors shrink-0 disabled:opacity-40 ${
+          readOnly
+            ? 'text-surface-muted/40 cursor-not-allowed'
+            : 'text-surface-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30'
+        }`}
+        title={readOnly ? 'Sign in as Admin to remove meal' : 'Remove meal from schedule'}
         aria-label={`Remove ${recipe.title}`}
       >
         <Trash2 className="w-3.5 h-3.5" />

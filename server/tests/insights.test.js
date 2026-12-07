@@ -5,8 +5,10 @@ import Recipe from '../src/models/Recipe.js';
 import Favorite from '../src/models/Favorite.js';
 import UserPreference from '../src/models/UserPreference.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('Insights & Recommendations API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   beforeAll(async () => {
     await setupTestDb();
   });
@@ -63,8 +65,8 @@ describe('Insights & Recommendations API Endpoints', () => {
     // 3. Seed Favorite for Bruschetta
     await Favorite.create({ recipeId: r1._id });
 
-    // 4. Fetch Insights
-    const res = await request(app).get('/api/insights');
+    // 4. Fetch Insights as authenticated Admin
+    const res = await request(app).get('/api/insights').set('Cookie', adminCookie);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
 

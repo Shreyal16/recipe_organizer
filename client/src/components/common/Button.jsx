@@ -22,6 +22,7 @@ export default function Button({
   type = 'button',
   loading = false,
   disabled = false,
+  locked = false,
   icon: Icon,
   iconPosition = 'left',
   className = '',
@@ -34,13 +35,20 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
+      aria-disabled={isDisabled || locked ? 'true' : undefined}
       onClick={onClick}
       className={`
         inline-flex items-center justify-center font-medium transition-colors duration-150
         focus:outline-none focus:ring-2 focus:ring-offset-1 select-none
         ${variantClasses[variant] || variantClasses.primary}
         ${sizeClasses[size] || sizeClasses.md}
-        ${isDisabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : 'cursor-pointer active:scale-[0.98]'}
+        ${
+          isDisabled
+            ? 'opacity-60 cursor-not-allowed pointer-events-none'
+            : locked
+              ? 'opacity-60 cursor-not-allowed'
+              : 'cursor-pointer active:scale-[0.98]'
+        }
         ${className}
       `}
       {...props}

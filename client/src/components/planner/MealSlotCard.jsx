@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import DraggableMealCard from './DraggableMealCard';
-import { Plus } from 'lucide-react';
+import { Plus, Lock } from 'lucide-react';
 
 export default function MealSlotCard({
   dayDate,
@@ -12,6 +12,8 @@ export default function MealSlotCard({
   onRemoveMeal,
   onUpdateServings,
   disabled = false,
+  readOnly = false,
+  onRequireAdmin,
 }) {
   const droppableId = `${dayDate}::${mealType}`;
 
@@ -22,7 +24,7 @@ export default function MealSlotCard({
       dayName,
       mealType,
     },
-    disabled,
+    disabled: disabled || readOnly,
   });
 
   return (
@@ -45,12 +47,17 @@ export default function MealSlotCard({
         <button
           type="button"
           disabled={disabled}
-          onClick={() => onAddMeal(mealType)}
-          className="p-1 rounded-md text-brand-600 dark:text-brand-400 hover:bg-surface-subtle transition-colors disabled:opacity-40"
-          title={`Add ${mealType}`}
+          aria-disabled={readOnly ? 'true' : undefined}
+          onClick={() => (readOnly ? onRequireAdmin?.() : onAddMeal(mealType))}
+          className={`p-1 rounded-md transition-colors disabled:opacity-40 ${
+            readOnly
+              ? 'text-surface-muted/50 cursor-not-allowed'
+              : 'text-brand-600 dark:text-brand-400 hover:bg-surface-subtle'
+          }`}
+          title={readOnly ? `Sign in as Admin to add ${mealType}` : `Add ${mealType}`}
           aria-label={`Add recipe to ${dayName || ''} ${mealType}`}
         >
-          <Plus className="w-3.5 h-3.5" />
+          {readOnly ? <Lock className="w-3 h-3" /> : <Plus className="w-3.5 h-3.5" />}
         </button>
       </div>
 
@@ -58,17 +65,27 @@ export default function MealSlotCard({
       <div className="space-y-1.5 flex-1">
         {meals.length === 0 ? (
           <div
-            onClick={() => !disabled && onAddMeal(mealType)}
+            onClick={() => {
+              if (disabled) return;
+              if (readOnly) {
+                onRequireAdmin?.();
+                return;
+              }
+              onAddMeal(mealType);
+            }}
+            title={readOnly ? `Sign in as Admin to add ${mealType}` : undefined}
             className={`
-              h-14 border border-dashed rounded-lg flex items-center justify-center cursor-pointer transition-all text-xs
+              h-14 border border-dashed rounded-lg flex items-center justify-center transition-all text-xs
               ${
-                isOver
-                  ? 'border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-500/5'
-                  : 'border-surface-border/80 hover:border-brand-400 hover:bg-surface-subtle text-surface-muted'
+                readOnly
+                  ? 'border-surface-border/60 text-surface-muted/60 cursor-not-allowed'
+                  : isOver
+                    ? 'border-brand-500 text-brand-600 dark:text-brand-400 bg-brand-500/5 cursor-pointer'
+                    : 'border-surface-border/80 hover:border-brand-400 hover:bg-surface-subtle text-surface-muted cursor-pointer'
               }
             `}
           >
-            <span>+ Drop or Add {mealType}</span>
+            <span>{readOnly ? `No ${mealType}` : `+ Drop or Add ${mealType}`}</span>
           </div>
         ) : (
           meals.map((meal, mIdx) => (
@@ -80,6 +97,8 @@ export default function MealSlotCard({
               onRemoveMeal={onRemoveMeal}
               onUpdateServings={onUpdateServings}
               disabled={disabled}
+              readOnly={readOnly}
+              onRequireAdmin={onRequireAdmin}
             />
           ))
         )}

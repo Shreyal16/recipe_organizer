@@ -4,8 +4,10 @@ import app from '../src/app.js';
 import Recipe from '../src/models/Recipe.js';
 import Favorite from '../src/models/Favorite.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('Favorite API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   beforeAll(async () => {
     await setupTestDb();
   });
@@ -32,7 +34,10 @@ describe('Favorite API Endpoints', () => {
 
   it('POST /api/favorites saves a recipe to favorites', async () => {
     const recipe = await Recipe.create(sampleRecipe);
-    const res = await request(app).post('/api/favorites').send({ recipeId: recipe._id.toString() });
+    const res = await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: recipe._id.toString() });
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
@@ -41,9 +46,15 @@ describe('Favorite API Endpoints', () => {
 
   it('POST /api/favorites prevents duplicate favorites with 409 Conflict', async () => {
     const recipe = await Recipe.create(sampleRecipe);
-    await request(app).post('/api/favorites').send({ recipeId: recipe._id.toString() });
+    await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: recipe._id.toString() });
 
-    const duplicateRes = await request(app).post('/api/favorites').send({ recipeId: recipe._id.toString() });
+    const duplicateRes = await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: recipe._id.toString() });
     expect(duplicateRes.status).toBe(409);
     expect(duplicateRes.body.success).toBe(false);
     expect(duplicateRes.body.error.message).toContain('already in favorites');
@@ -51,13 +62,19 @@ describe('Favorite API Endpoints', () => {
 
   it('POST /api/favorites rejects non-existent recipe with 404', async () => {
     const nonExistentId = '507f1f77bcf86cd799439011';
-    const res = await request(app).post('/api/favorites').send({ recipeId: nonExistentId });
+    const res = await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: nonExistentId });
     expect(res.status).toBe(404);
   });
 
   it('GET /api/favorites retrieves all saved favorites with populated recipe data', async () => {
     const recipe = await Recipe.create(sampleRecipe);
-    await request(app).post('/api/favorites').send({ recipeId: recipe._id.toString() });
+    await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: recipe._id.toString() });
 
     const res = await request(app).get('/api/favorites');
     expect(res.status).toBe(200);
@@ -68,9 +85,14 @@ describe('Favorite API Endpoints', () => {
 
   it('DELETE /api/favorites/:recipeId removes a favorite', async () => {
     const recipe = await Recipe.create(sampleRecipe);
-    await request(app).post('/api/favorites').send({ recipeId: recipe._id.toString() });
+    await request(app)
+      .post('/api/favorites')
+      .set('Cookie', adminCookie)
+      .send({ recipeId: recipe._id.toString() });
 
-    const deleteRes = await request(app).delete(`/api/favorites/${recipe._id}`);
+    const deleteRes = await request(app)
+      .delete(`/api/favorites/${recipe._id}`)
+      .set('Cookie', adminCookie);
     expect(deleteRes.status).toBe(200);
     expect(deleteRes.body.success).toBe(true);
 

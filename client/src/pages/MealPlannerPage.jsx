@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   DndContext,
   useSensor,
@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import mealPlanService from '../services/mealPlanService';
+import { useAuth } from '../context/AuthContext';
 import {
   getMondayString,
   shiftWeek,
@@ -33,11 +34,13 @@ import {
   Calendar,
   CheckCircle2,
   AlertCircle,
+  Lock,
 } from 'lucide-react';
 
 export default function MealPlannerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isAdmin, promptAdminLogin } = useAuth();
 
   // Selected week's Monday in 'YYYY-MM-DD'
   const initialMonday = searchParams.get('week') || getMondayString();
@@ -138,6 +141,10 @@ export default function MealPlannerPage() {
 
   // User clicked "+" on a slot
   const handleOpenAddMeal = (dateString, mealType) => {
+    if (!isAdmin) {
+      promptAdminLogin('manage weekly meal plans');
+      return;
+    }
     if (savingMove || saving) return;
     setSlotTarget({ dateString, mealType });
   };
@@ -468,6 +475,21 @@ export default function MealPlannerPage() {
 
         {error && <ErrorBanner message={error} onRetry={() => fetchWeeklyPlan(currentMonday)} />}
 
+        {!isAdmin && (
+          <div className="bg-surface-subtle border border-surface-border rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-2 text-surface-muted font-medium">
+              <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Read-only weekly meal plan preview. Sign in as Administrator to drag, add, or edit meals.</span>
+            </span>
+            <Link
+              to="/login"
+              className="text-brand-700 dark:text-brand-300 font-semibold hover:underline shrink-0"
+            >
+              Sign in as Admin →
+            </Link>
+          </div>
+        )}
+
         {/* 7-Day Planner Columns */}
         {loading ? (
           <div className="flex flex-col items-center justify-center min-h-[40vh]">
@@ -489,6 +511,8 @@ export default function MealPlannerPage() {
                   onRemoveMealFromSlot={handleRemoveMeal}
                   onUpdateServingsInSlot={handleUpdateServings}
                   disabled={isInteractingDisabled}
+                  readOnly={!isAdmin}
+                  onRequireAdmin={() => promptAdminLogin('manage weekly meal plans')}
                 />
               );
             })}

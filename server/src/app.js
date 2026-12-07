@@ -5,11 +5,13 @@ import mongoose from 'mongoose';
 
 // Middlewares
 import apiLimiter from './middleware/rateLimiter.js';
+import { attachAuth } from './middleware/auth.js';
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
 import { sendSuccess, sendError } from './utils/apiResponse.js';
 
 // Route imports
+import authRoutes from './routes/authRoutes.js';
 import recipeRoutes from './routes/recipeRoutes.js';
 import favoriteRoutes from './routes/favoriteRoutes.js';
 import mealPlanRoutes from './routes/mealPlanRoutes.js';
@@ -66,6 +68,9 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Apply rate limiting to all /api routes (active in production: 300 req / 15 min)
 app.use('/api', apiLimiter);
+
+// Attach admin session context if a valid HttpOnly cookie is present
+app.use('/api', attachAuth);
 
 // 1. Process Liveness Check: returns 200 as long as the Express process is active
 const livenessHandler = (req, res) => {
@@ -133,6 +138,7 @@ app.get('/api/health/ready', readinessHandler);
 app.get('/health/ready', readinessHandler);
 
 // Domain API routes
+app.use('/api/auth', authRoutes);
 app.use('/api/recipes', recipeRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/meal-plans', mealPlanRoutes);

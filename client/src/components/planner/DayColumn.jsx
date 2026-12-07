@@ -9,6 +9,8 @@ export default function DayColumn({
   onRemoveMealFromSlot,
   onUpdateServingsInSlot,
   disabled = false,
+  readOnly = false,
+  onRequireAdmin,
 }) {
   const meals = (dayData && dayData.meals) || [];
 
@@ -58,6 +60,8 @@ export default function DayColumn({
                 onUpdateServingsInSlot(dayInfo.dateString, m, newServings)
               }
               disabled={disabled}
+              readOnly={readOnly}
+              onRequireAdmin={onRequireAdmin}
             />
           );
         })}

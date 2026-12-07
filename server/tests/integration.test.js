@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { setupTestReplSetDb, clearTestDb, teardownTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 import app from '../src/app.js';
 import Recipe from '../src/models/Recipe.js';
 import Favorite from '../src/models/Favorite.js';
@@ -10,6 +11,7 @@ import GroceryList from '../src/models/GroceryList.js';
 import UserPreference from '../src/models/UserPreference.js';
 
 describe('End-to-End API Integration Workflows', () => {
+  const adminCookie = getAdminCookieHeader();
   beforeAll(async () => {
     await setupTestReplSetDb();
   }, 40000);
@@ -50,6 +52,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 1. Create
     const createRes = await request(app)
       .post('/api/recipes')
+      .set('Cookie', adminCookie)
       .send(newRecipe)
       .expect(201);
 
@@ -68,6 +71,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 3. Edit (update servings and title)
     const updateRes = await request(app)
       .put(`/api/recipes/${createdId}`)
+      .set('Cookie', adminCookie)
       .send({
         ...newRecipe,
         title: 'Creamy Garlic Wild Mushroom Risotto',
@@ -81,6 +85,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 4. Delete
     await request(app)
       .delete(`/api/recipes/${createdId}`)
+      .set('Cookie', adminCookie)
       .expect(200);
 
     // 5. Verify 404 on subsequent get
@@ -107,6 +112,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 1. Add favorite
     const addRes = await request(app)
       .post('/api/favorites')
+      .set('Cookie', adminCookie)
       .send({ recipeId: recipe._id.toString() })
       .expect(201);
 
@@ -115,6 +121,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 2. Duplicate prevention (409 Conflict)
     const duplicateRes = await request(app)
       .post('/api/favorites')
+      .set('Cookie', adminCookie)
       .send({ recipeId: recipe._id.toString() })
       .expect(409);
 
@@ -127,6 +134,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 4. Remove favorite
     await request(app)
       .delete(`/api/favorites/${recipe._id.toString()}`)
+      .set('Cookie', adminCookie)
       .expect(200);
 
     // 5. Verify list is empty
@@ -175,6 +183,7 @@ describe('End-to-End API Integration Workflows', () => {
     // Save preferences with Italian cuisine and pantry ingredients matching Bruschetta
     const prefRes = await request(app)
       .put('/api/preferences')
+      .set('Cookie', adminCookie)
       .send({
         preferredCuisines: ['Italian'],
         dietaryPreferences: ['Vegetarian'],
@@ -185,8 +194,8 @@ describe('End-to-End API Integration Workflows', () => {
     expect(prefRes.body.data.preferredCuisines).toContain('Italian');
     expect(prefRes.body.data.pantryIngredients.length).toBe(3);
 
-    // Retrieve insights and verify recommendations
-    const insightsRes = await request(app).get('/api/insights').expect(200);
+    // Retrieve insights and verify recommendations (as Admin)
+    const insightsRes = await request(app).get('/api/insights').set('Cookie', adminCookie).expect(200);
     expect(insightsRes.body.success).toBe(true);
 
     const recs = insightsRes.body.data.recommendations;
@@ -229,8 +238,8 @@ describe('End-to-End API Integration Workflows', () => {
     // Add r1 to favorites
     await Favorite.create({ recipeId: r1._id });
 
-    // Request insights
-    const res = await request(app).get('/api/insights').expect(200);
+    // Request insights (as Admin)
+    const res = await request(app).get('/api/insights').set('Cookie', adminCookie).expect(200);
     const { preferredCuisines, popularMealTypes, commonIngredients, frequentlySavedRecipes } = res.body.data;
 
     // Verify cuisines
@@ -264,6 +273,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 1. Create meal plan with meal on Monday Breakfast
     const planRes = await request(app)
       .post('/api/meal-plans')
+      .set('Cookie', adminCookie)
       .send({
         weekStartDate: weekStart,
         days: [
@@ -287,6 +297,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 2. Submit moved configuration (moved to Tuesday Dinner)
     const updateRes = await request(app)
       .put(`/api/meal-plans/${planId}`)
+      .set('Cookie', adminCookie)
       .send({
         days: [
           { date: '2026-11-23T00:00:00.000Z', meals: [] },
@@ -350,6 +361,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 1. Generate grocery list
     const genRes = await request(app)
       .post('/api/grocery-lists/generate')
+      .set('Cookie', adminCookie)
       .send({ weekStartDate: weekStart })
       .expect(201);
 
@@ -365,6 +377,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 2. Add custom item
     const addItemRes = await request(app)
       .post(`/api/grocery-lists/${list._id}/items`)
+      .set('Cookie', adminCookie)
       .send({
         ingredientName: 'Almond Milk',
         quantity: 1,
@@ -379,6 +392,7 @@ describe('End-to-End API Integration Workflows', () => {
     const targetItemId = broccoli._id.toString();
     const patchRes = await request(app)
       .patch(`/api/grocery-lists/${list._id}/items/${targetItemId}`)
+      .set('Cookie', adminCookie)
       .send({ isPurchased: true })
       .expect(200);
 
@@ -435,6 +449,7 @@ describe('End-to-End API Integration Workflows', () => {
     // Delete target recipe
     const deleteRes = await request(app)
       .delete(`/api/recipes/${targetRecipe._id.toString()}`)
+      .set('Cookie', adminCookie)
       .expect(200);
 
     expect(deleteRes.body.success).toBe(true);
@@ -465,6 +480,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 1. Validation failure: missing title and description
     const validationRes = await request(app)
       .post('/api/recipes')
+      .set('Cookie', adminCookie)
       .send({ cuisine: 'Italian' })
       .expect(400);
 
@@ -499,6 +515,7 @@ describe('End-to-End API Integration Workflows', () => {
     // 5. Generating grocery list for non-existent meal plan returns 404
     await request(app)
       .post('/api/grocery-lists/generate')
+      .set('Cookie', adminCookie)
       .send({ weekStartDate: '2099-01-01' })
       .expect(404);
 

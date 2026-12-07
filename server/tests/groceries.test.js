@@ -5,8 +5,10 @@ import Recipe from '../src/models/Recipe.js';
 import MealPlan from '../src/models/MealPlan.js';
 import GroceryList from '../src/models/GroceryList.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('Grocery List API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   let recipeA, recipeB;
   const monday = '2026-11-23T00:00:00.000Z';
 
@@ -67,6 +69,7 @@ describe('Grocery List API Endpoints', () => {
 
     const res = await request(app)
       .post('/api/grocery-lists/generate')
+      .set('Cookie', adminCookie)
       .send({ weekStartDate: '2026-11-23' });
 
     expect(res.status).toBe(201);
@@ -89,6 +92,7 @@ describe('Grocery List API Endpoints', () => {
   it('POST /api/grocery-lists/generate returns 404 when no meal plan exists for week', async () => {
     const res = await request(app)
       .post('/api/grocery-lists/generate')
+      .set('Cookie', adminCookie)
       .send({ weekStartDate: '2027-01-04' });
 
     expect(res.status).toBe(404);
@@ -103,6 +107,7 @@ describe('Grocery List API Endpoints', () => {
     const itemId = list.items[0]._id;
     const res = await request(app)
       .patch(`/api/grocery-lists/${list._id}/items/${itemId}`)
+      .set('Cookie', adminCookie)
       .send({ isPurchased: true });
 
     expect(res.status).toBe(200);
@@ -118,6 +123,7 @@ describe('Grocery List API Endpoints', () => {
 
     const res = await request(app)
       .post(`/api/grocery-lists/${list._id}/items`)
+      .set('Cookie', adminCookie)
       .send({
         ingredientName: 'Paper Towels',
         quantity: 2,
@@ -137,7 +143,9 @@ describe('Grocery List API Endpoints', () => {
     });
 
     const itemId = list.items[0]._id;
-    const res = await request(app).delete(`/api/grocery-lists/${list._id}/items/${itemId}`);
+    const res = await request(app)
+      .delete(`/api/grocery-lists/${list._id}/items/${itemId}`)
+      .set('Cookie', adminCookie);
     expect(res.status).toBe(200);
 
     const updated = await GroceryList.findById(list._id);

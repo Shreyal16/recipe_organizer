@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import groceryListService from '../services/groceryListService';
+import { useAuth } from '../context/AuthContext';
 import {
   getMondayString,
   shiftWeek,
@@ -23,10 +24,12 @@ import {
   Calendar,
   CheckCircle2,
   CalendarDays,
+  Lock,
 } from 'lucide-react';
 
 export default function GroceryListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { isAdmin, promptAdminLogin } = useAuth();
 
   const initialMonday = searchParams.get('week') || getMondayString();
   const [currentMonday, setCurrentMonday] = useState(initialMonday);
@@ -76,6 +79,10 @@ export default function GroceryListPage() {
 
   // Generate / Regenerate from meal plan
   const handleGenerate = async () => {
+    if (!isAdmin) {
+      promptAdminLogin('generate or regenerate grocery lists');
+      return;
+    }
     try {
       setGenerating(true);
       setError(null);
@@ -95,6 +102,10 @@ export default function GroceryListPage() {
 
   // Toggle purchased checkbox
   const handleTogglePurchased = async (itemId, newPurchased) => {
+    if (!isAdmin) {
+      promptAdminLogin('update grocery items');
+      return;
+    }
     if (!groceryList) return;
     try {
       // Optimistic local update
@@ -196,8 +207,16 @@ export default function GroceryListPage() {
             <Button
               variant="outline"
               size="sm"
-              icon={Plus}
-              onClick={() => setIsAddOpen(true)}
+              icon={isAdmin ? Plus : Lock}
+              locked={!isAdmin}
+              title={!isAdmin ? 'Sign in as Admin to add custom items' : 'Add custom item'}
+              onClick={() => {
+                if (!isAdmin) {
+                  promptAdminLogin('add grocery items');
+                  return;
+                }
+                setIsAddOpen(true);
+              }}
             >
               Add Item
             </Button>
@@ -206,7 +225,13 @@ export default function GroceryListPage() {
           <Button
             variant="primary"
             size="sm"
-            icon={RefreshCw}
+            icon={isAdmin ? RefreshCw : Lock}
+            locked={!isAdmin}
+            title={
+              !isAdmin
+                ? 'Sign in as Admin to generate grocery lists'
+                : 'Generate from Meal Plan'
+            }
             loading={generating}
             onClick={handleGenerate}
           >
@@ -255,6 +280,21 @@ export default function GroceryListPage() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={() => fetchGroceryList(currentMonday)} />}
+
+      {!isAdmin && (
+        <div className="bg-surface-subtle border border-surface-border rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-2 text-surface-muted font-medium">
+            <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>Read-only grocery checklist preview. Sign in as Administrator to generate, check off, or edit items.</span>
+          </span>
+          <Link
+            to="/login"
+            className="text-brand-700 dark:text-brand-300 font-semibold hover:underline shrink-0"
+          >
+            Sign in as Admin →
+          </Link>
+        </div>
+      )}
 
       {/* Main Content */}
       {loading ? (
@@ -327,8 +367,16 @@ export default function GroceryListPage() {
                         key={item._id}
                         item={item}
                         onTogglePurchased={handleTogglePurchased}
-                        onEdit={(it) => setItemToEdit(it)}
+                        onEdit={(it) => {
+                          if (!isAdmin) {
+                            promptAdminLogin('edit grocery items');
+                            return;
+                          }
+                          setItemToEdit(it);
+                        }}
                         onDelete={handleDeleteItem}
+                        readOnly={!isAdmin}
+                        onRequireAdmin={() => promptAdminLogin('edit grocery lists')}
                       />
                     ))}
                   </div>

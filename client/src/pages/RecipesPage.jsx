@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import recipeService from '../services/recipeService';
+import { useAuth } from '../context/AuthContext';
 import RecipeCard from '../components/recipes/RecipeCard';
 import RecipeFilters from '../components/recipes/RecipeFilters';
 import RecipeFormModal from '../components/recipes/RecipeFormModal';
@@ -8,7 +9,7 @@ import EmptyState from '../components/common/EmptyState';
 import ErrorBanner from '../components/common/ErrorBanner';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import Button from '../components/common/Button';
-import { Plus, ChevronLeft, ChevronRight, ChefHat } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, ChefHat, Lock } from 'lucide-react';
 
 const initialFilters = {
   q: '',
@@ -24,6 +25,7 @@ const initialFilters = {
 };
 
 export default function RecipesPage() {
+  const { isAdmin, promptAdminLogin } = useAuth();
   const [recipes, setRecipes] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [filters, setFilters] = useState(initialFilters);
@@ -86,11 +88,19 @@ export default function RecipesPage() {
   };
 
   const handleOpenCreate = () => {
+    if (!isAdmin) {
+      promptAdminLogin('add new recipes');
+      return;
+    }
     setRecipeToEdit(null);
     setIsFormOpen(true);
   };
 
   const handleOpenEdit = (recipe) => {
+    if (!isAdmin) {
+      promptAdminLogin('edit recipes');
+      return;
+    }
     setRecipeToEdit(recipe);
     setIsFormOpen(true);
   };
@@ -146,7 +156,9 @@ export default function RecipesPage() {
 
         <Button
           variant="primary"
-          icon={Plus}
+          icon={isAdmin ? Plus : Lock}
+          locked={!isAdmin}
+          title={!isAdmin ? 'Sign in as Admin to add recipes' : 'Add a new recipe'}
           onClick={handleOpenCreate}
           className="self-start sm:self-auto shadow-sm"
         >
@@ -196,7 +208,13 @@ export default function RecipesPage() {
                 key={recipe._id}
                 recipe={recipe}
                 onEdit={handleOpenEdit}
-                onDelete={(r) => setRecipeToDelete(r)}
+                onDelete={(r) => {
+                  if (!isAdmin) {
+                    promptAdminLogin('delete recipes');
+                    return;
+                  }
+                  setRecipeToDelete(r);
+                }}
               />
             ))}
           </div>

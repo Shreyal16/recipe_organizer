@@ -16,4 +16,23 @@ export const apiLimiter = rateLimit({
   },
 });
 
+/**
+ * Stricter rate limiter for admin login attempts to deter brute-force attacks.
+ */
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15,
+  skip: () => process.env.NODE_ENV === 'test',
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    return sendError(
+      res,
+      'Too many login attempts. Please wait 15 minutes before trying again.',
+      429,
+      { code: 'LOGIN_RATE_LIMITED' }
+    );
+  },
+});
+
 export default apiLimiter;

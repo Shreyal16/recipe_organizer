@@ -4,8 +4,10 @@ import app from '../src/app.js';
 import Recipe from '../src/models/Recipe.js';
 import Favorite from '../src/models/Favorite.js';
 import { setupTestDb, teardownTestDb, clearTestDb } from './testDb.js';
+import { getAdminCookieHeader } from './testAuth.js';
 
 describe('Recipe API Endpoints', () => {
+  const adminCookie = getAdminCookieHeader();
   beforeAll(async () => {
     await setupTestDb();
   });
@@ -40,7 +42,7 @@ describe('Recipe API Endpoints', () => {
   };
 
   it('POST /api/recipes creates a valid recipe', async () => {
-    const res = await request(app).post('/api/recipes').send(validRecipe);
+    const res = await request(app).post('/api/recipes').set('Cookie', adminCookie).send(validRecipe);
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data._id).toBeDefined();
@@ -53,7 +55,7 @@ describe('Recipe API Endpoints', () => {
       cuisine: 'Martian', // not in enum
       prepTimeMinutes: -5, // negative
     };
-    const res = await request(app).post('/api/recipes').send(invalid);
+    const res = await request(app).post('/api/recipes').set('Cookie', adminCookie).send(invalid);
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
     expect(res.body.error.details).toBeDefined();
@@ -78,6 +80,7 @@ describe('Recipe API Endpoints', () => {
     const created = await Recipe.create(validRecipe);
     const res = await request(app)
       .put(`/api/recipes/${created._id}`)
+      .set('Cookie', adminCookie)
       .send({ title: 'Classic Spaghetti Bolognese', servings: 6 });
 
     expect(res.status).toBe(200);
@@ -138,7 +141,7 @@ describe('Recipe API Endpoints', () => {
 
   it('DELETE /api/recipes/:id deletes a recipe', async () => {
     const created = await Recipe.create(validRecipe);
-    const res = await request(app).delete(`/api/recipes/${created._id}`);
+    const res = await request(app).delete(`/api/recipes/${created._id}`).set('Cookie', adminCookie);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
 

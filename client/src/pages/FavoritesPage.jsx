@@ -1,15 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useFavorites } from '../context/FavoritesContext';
+import { useAuth } from '../context/AuthContext';
 import RecipeCard from '../components/recipes/RecipeCard';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import EmptyState from '../components/common/EmptyState';
 import ErrorBanner from '../components/common/ErrorBanner';
 import Button from '../components/common/Button';
-import { Heart, Trash2, AlertCircle, UtensilsCrossed } from 'lucide-react';
+import { Heart, Trash2, AlertCircle, UtensilsCrossed, Lock } from 'lucide-react';
 
 export default function FavoritesPage() {
   const { favorites, loading, error, removeFavorite, refreshFavorites } = useFavorites();
+  const { isAdmin, promptAdminLogin } = useAuth();
 
   return (
     <div className="space-y-6">
@@ -32,6 +34,21 @@ export default function FavoritesPage() {
       </div>
 
       {error && <ErrorBanner message={error} onRetry={refreshFavorites} />}
+
+      {!isAdmin && (
+        <div className="bg-surface-subtle border border-surface-border rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-2 text-surface-muted font-medium">
+            <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>Read-only preview. Sign in as Administrator to add or remove favorite recipes.</span>
+          </span>
+          <Link
+            to="/login"
+            className="text-brand-700 dark:text-brand-300 font-semibold hover:underline shrink-0"
+          >
+            Sign in as Admin →
+          </Link>
+        </div>
+      )}
 
       {loading ? (
         <LoadingSpinner text="Loading your favorites..." fullScreen />
@@ -72,9 +89,17 @@ export default function FavoritesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      icon={Trash2}
-                      className="text-red-600 hover:bg-red-50 text-xs"
-                      onClick={() => removeFavorite(targetRecipeId)}
+                      icon={isAdmin ? Trash2 : Lock}
+                      locked={!isAdmin}
+                      title={!isAdmin ? 'Sign in as Admin to remove favorites' : 'Remove'}
+                      className={isAdmin ? 'text-red-600 hover:bg-red-50 text-xs' : 'text-gray-400 text-xs'}
+                      onClick={() => {
+                        if (!isAdmin) {
+                          promptAdminLogin('manage favorite recipes');
+                          return;
+                        }
+                        removeFavorite(targetRecipeId);
+                      }}
                     >
                       Remove
                     </Button>
